@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tesla Model S Dashboard — Apple Music & Audio Diagnostics</title>
+  <title>Tesla Model S Dashboard — Apple Music, Lossless & Quality Comparator</title>
   <script src="https://js-cdn.music.apple.com/musickit/v3/musickit.js" async></script>
   <style>
     :root {
@@ -14,8 +14,10 @@
       --border: #2a3242;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --accent: #fa2d48; /* Apple Music pink-red */
+      --accent: #fa2d48;
       --blue: #3b82f6;
+      --emerald: #10b981;
+      --amber: #f59e0b;
       --ok: #22c55e;
       --no: #ef4444;
     }
@@ -38,34 +40,22 @@
       padding-bottom: 16px;
       border-bottom: 1px solid var(--border);
     }
-    header h1 {
-      margin: 0;
-      font-size: 24px;
-      letter-spacing: -0.01em;
-    }
-    .tabs {
-      display: flex;
-      gap: 10px;
-    }
+    header h1 { margin: 0; font-size: 24px; letter-spacing: -0.01em; }
+    .tabs { display: flex; gap: 10px; flex-wrap: wrap; }
     .tab-btn {
       background: var(--surface);
       color: var(--muted);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 12px 20px;
+      padding: 12px 18px;
       font-size: 16px;
       font-weight: 600;
       cursor: pointer;
     }
-    .tab-btn.active {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
-    }
-    .tab-btn.active.blue {
-      background: var(--blue);
-      border-color: var(--blue);
-    }
+    .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .tab-btn.active.emerald { background: var(--emerald); border-color: var(--emerald); }
+    .tab-btn.active.blue { background: var(--blue); border-color: var(--blue); }
+
     .panel { display: none; }
     .panel.active { display: block; }
 
@@ -80,22 +70,10 @@
       border-radius: 14px;
       padding: 18px 20px;
     }
-    .card h2 {
-      margin: 0 0 12px;
-      font-size: 18px;
-      color: #e2e8f0;
-    }
-    .card p.hint {
-      margin: 0 0 14px;
-      font-size: 14px;
-      color: var(--muted);
-    }
-    .input-row {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
+    .card h2 { margin: 0 0 10px; font-size: 18px; color: #e2e8f0; }
+    .card p.hint { margin: 0 0 14px; font-size: 14px; color: var(--muted); }
+
+    .input-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
     input[type="text"], input[type="password"] {
       flex: 1;
       min-width: 200px;
@@ -117,15 +95,12 @@
       cursor: pointer;
     }
     button.btn.blue { background: var(--blue); }
+    button.btn.emerald { background: var(--emerald); }
+    button.btn.amber { background: var(--amber); color: #0b0d12; }
     button.btn.secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
     button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    .presets {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
-    }
+    .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
     .chip {
       background: var(--surface-2);
       color: var(--text);
@@ -135,50 +110,74 @@
       font-size: 14px;
       cursor: pointer;
     }
-    .embed-wrap iframe {
-      width: 100%;
-      border: none;
+    .embed-wrap iframe { width: 100%; border: none; border-radius: 12px; background: #000; }
+
+    /* Quality Comparator */
+    .tier-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .tier-btn {
+      background: var(--surface-2);
+      border: 2px solid var(--border);
       border-radius: 12px;
-      background: #000;
+      padding: 14px 12px;
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .tier-btn .t-name { font-size: 16px; font-weight: 700; display: block; }
+    .tier-btn .t-sub { font-size: 12px; color: var(--muted); display: block; margin-top: 3px; }
+    .tier-btn.selected {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.14);
+    }
+    canvas#spectrum {
+      width: 100%;
+      height: 150px;
+      background: #090b10;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: block;
+      margin-top: 12px;
+    }
+    .blind-box {
+      margin-top: 14px;
+      padding: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .blind-box h3 { margin: 0 0 8px; font-size: 15px; }
+    pre.code {
+      background: #090b10;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 12px;
+      color: #cbd5e1;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
     }
 
     /* MusicKit player */
     .now-playing {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      margin: 14px 0;
-      padding: 12px;
-      background: var(--surface-2);
-      border-radius: 12px;
+      display: flex; align-items: center; gap: 14px;
+      margin: 14px 0; padding: 12px;
+      background: var(--surface-2); border-radius: 12px;
     }
-    .now-playing img {
-      width: 64px;
-      height: 64px;
-      border-radius: 8px;
-      object-fit: cover;
-      background: var(--bg);
-    }
+    .now-playing img { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; background: var(--bg); }
     .np-meta { flex: 1; min-width: 0; }
     .np-title { font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .np-artist { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .transport { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
-    .results {
-      max-height: 300px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+    .results { max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
     .track-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 10px 12px;
-      background: var(--surface-2);
-      border-radius: 10px;
-      cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 12px; background: var(--surface-2); border-radius: 10px; cursor: pointer;
     }
     .track-item:hover { background: #262f42; }
     .track-info { min-width: 0; flex: 1; }
@@ -187,30 +186,17 @@
 
     /* Diagnostics */
     .row {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 8px 0;
-      border-bottom: 1px solid var(--border);
-      font-size: 15px;
+      display: flex; justify-content: space-between; gap: 12px;
+      padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 15px;
     }
     .row:last-child { border-bottom: none; }
     .label { color: var(--muted); }
     .val { font-weight: 600; text-align: right; }
     .yes { color: var(--ok); }
     .no { color: var(--no); }
-    .status {
-      margin-top: 10px;
-      font-size: 14px;
-      color: #93c5fd;
-      min-height: 20px;
-    }
-    .ua {
-      margin-top: 16px;
-      font-size: 13px;
-      color: var(--muted);
-      word-break: break-all;
-    }
+    .status { margin-top: 10px; font-size: 14px; color: #93c5fd; min-height: 20px; }
+    .ua { margin-top: 16px; font-size: 13px; color: var(--muted); word-break: break-all; }
+    audio { width: 100%; margin-top: 10px; }
   </style>
 </head>
 <body>
@@ -218,6 +204,7 @@
     <h1>Model S Dashboard</h1>
     <div class="tabs">
       <button class="tab-btn active" data-tab="music">Apple Music</button>
+      <button class="tab-btn emerald" data-tab="lossless">Lossless &amp; Quality A/B</button>
       <button class="tab-btn blue" data-tab="diag">Audio Diagnostics</button>
     </div>
   </header>
@@ -225,24 +212,20 @@
   <!-- APPLE MUSIC PANEL -->
   <section id="tab-music" class="panel active">
     <div class="grid">
-      <!-- Instant Embed Player -->
       <div class="card">
         <h2>Apple Music Player (Quick Embed)</h2>
-        <p class="hint">Paste any <code>music.apple.com</code> album, playlist, or song link — works immediately with no API key. Sign in inside the player for full tracks.</p>
-
+        <p class="hint">Paste any <code>music.apple.com</code> album, playlist, or song link — works immediately with no API key.</p>
         <div class="input-row">
           <input id="am-url" type="text" placeholder="https://music.apple.com/us/playlist/..." />
           <button id="btn-load-embed" class="btn">Load</button>
         </div>
-
         <div class="presets">
           <button class="chip" data-url="https://music.apple.com/us/playlist/todays-hits/pl.f4d106fed2bd41149aaacabb233eb5eb">Today's Hits</button>
           <button class="chip" data-url="https://music.apple.com/us/playlist/pure-focus/pl.dbd712beded846528730350579d696b3">Pure Focus</button>
           <button class="chip" data-url="https://music.apple.com/us/playlist/spatial-audio-hits/pl.ba2404fbc4464b8ba2d60399189cf24e">Spatial Audio Hits</button>
           <button class="chip" id="btn-open-am">Open music.apple.com ↗</button>
         </div>
-
-        <div class="embed-wrap" id="embed-wrap">
+        <div class="embed-wrap">
           <iframe
             id="am-iframe"
             allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write"
@@ -253,18 +236,15 @@
         </div>
       </div>
 
-      <!-- Full MusicKit JS Player -->
       <div class="card">
         <h2>Apple Music Full Control (MusicKit JS)</h2>
-        <p class="hint">For full custom search, library access, and touchscreen transport controls, paste an Apple Developer MusicKit JWT token (stored only in your car's browser).</p>
-
+        <p class="hint">Optional: paste an Apple Developer MusicKit JWT token for custom search &amp; big touchscreen transport controls (stored locally only).</p>
         <div class="input-row">
           <input id="mk-token" type="password" placeholder="Apple MusicKit Developer Token (JWT)" />
           <button id="btn-mk-init" class="btn">Connect</button>
           <button id="btn-mk-auth" class="btn secondary" disabled>Sign In</button>
         </div>
         <div id="mk-status" class="status">Not connected.</div>
-
         <div class="now-playing" id="np-box" style="display:none;">
           <img id="np-art" src="" alt="" />
           <div class="np-meta">
@@ -272,19 +252,88 @@
             <div class="np-artist" id="np-artist">—</div>
           </div>
         </div>
-
         <div class="transport" id="mk-transport" style="display:none;">
           <button class="btn secondary" id="btn-prev">⏮ Prev</button>
           <button class="btn" id="btn-playpause">⏯ Play / Pause</button>
           <button class="btn secondary" id="btn-next">⏭ Next</button>
         </div>
-
         <div class="input-row" id="mk-search-row" style="display:none;">
           <input id="mk-query" type="text" placeholder="Search songs, artists, albums..." />
           <button id="btn-mk-search" class="btn">Search</button>
         </div>
-
         <div class="results" id="mk-results"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOSSLESS & QUALITY COMPARATOR PANEL -->
+  <section id="tab-lossless" class="panel">
+    <div class="grid">
+      <!-- Real-time Quality Comparator -->
+      <div class="card">
+        <h2>Real-Time Quality Level Comparator</h2>
+        <p class="hint">Switch seamlessly in real time between Lossless 48 kHz and compressed car-audio profiles to hear (and see on the spectrum) what 128 kbps throws away.</p>
+
+        <div class="input-row">
+          <button id="btn-synth" class="btn emerald">▶ Play 48 kHz Reference Track</button>
+          <button id="btn-stop-ref" class="btn secondary" disabled>■ Stop</button>
+        </div>
+
+        <div class="tier-grid" id="tier-grid">
+          <button class="tier-btn selected" data-tier="lossless">
+            <span class="t-name">Lossless (FLAC)</span>
+            <span class="t-sub">48 kHz · Full 20 kHz · No compression</span>
+          </button>
+          <button class="tier-btn" data-tier="bt256">
+            <span class="t-name">Bluetooth AAC</span>
+            <span class="t-sub">~256 kbps · ~17.5 kHz roll-off</span>
+          </button>
+          <button class="tier-btn" data-tier="car128">
+            <span class="t-name">Tesla In-Car App</span>
+            <span class="t-sub">~128 kbps · ~15 kHz cutoff + squashed</span>
+          </button>
+          <button class="tier-btn" data-tier="low64">
+            <span class="t-name">Low Bitrate</span>
+            <span class="t-sub">~64 kbps · ~11 kHz + gritty highs</span>
+          </button>
+        </div>
+
+        <div id="comp-status" class="status">Active profile: Lossless 48 kHz (full bandwidth).</div>
+        <canvas id="spectrum" width="640" height="150"></canvas>
+
+        <div class="blind-box">
+          <h3>Blind A/B Test (Lossless vs. 128 kbps)</h3>
+          <div class="input-row" style="margin-bottom:6px;">
+            <button id="btn-blind-start" class="btn amber">Start Blind Test</button>
+            <button id="btn-blind-a" class="btn secondary" disabled>Listen to A</button>
+            <button id="btn-blind-b" class="btn secondary" disabled>Listen to B</button>
+            <button id="btn-blind-reveal" class="btn blue" disabled>Reveal</button>
+          </div>
+          <div id="blind-status" class="status" style="margin-top:4px;">Tap "Start Blind Test" while audio is playing.</div>
+        </div>
+      </div>
+
+      <!-- Lossless Stream / FLAC Player -->
+      <div class="card">
+        <h2>Lossless Stream / FLAC Player (48 kHz)</h2>
+        <p class="hint">Stream 48 kHz FLAC, WAV, or high-bitrate Opus from your Mac, Plex, Jellyfin, Navidrome, or any direct audio URL.</p>
+
+        <div class="input-row">
+          <input id="stream-url" type="text" placeholder="https://your-server/stream.flac (or .opus / .wav)" />
+          <button id="btn-stream-play" class="btn emerald">Play Stream</button>
+        </div>
+        <audio id="stream-audio" controls crossorigin="anonymous"></audio>
+        <div id="stream-status" class="status">Ready. Supports FLAC, WAV, Opus, AAC at 48 kHz.</div>
+
+        <details style="margin-top:16px;">
+          <summary style="cursor:pointer; color:#93c5fd; font-weight:600;">How to forward Apple Music Lossless from a Mac</summary>
+          <p class="hint" style="margin-top:10px;">
+            1. Install <code>BlackHole 2ch</code> on your Mac and set it as your audio output.<br/>
+            2. Stream it as 48 kHz lossless FLAC over HTTP (local Wi-Fi or Tailscale/Cloudflare Tunnel):
+          </p>
+          <pre class="code">ffmpeg -f avfoundation -i ":BlackHole 2ch" -ar 48000 -ac 2 -c:a flac -f ogg -listen 1 http://0.0.0.0:8080/live.ogg</pre>
+          <p class="hint" style="margin-top:8px;">Then paste <code>http://&lt;your-mac-ip&gt;:8080/live.ogg</code> above and tap <b>Play Stream</b>.</p>
+        </details>
       </div>
     </div>
   </section>
@@ -304,7 +353,7 @@
       </div>
 
       <div class="card">
-        <h2>Surround & Dolby Codec Support</h2>
+        <h2>Surround &amp; Dolby Codec Support</h2>
         <div id="codec-info"><div class="row"><span class="label">Waiting...</span></div></div>
       </div>
     </div>
@@ -333,37 +382,21 @@
         u.hostname = "embed.music.apple.com";
         u.searchParams.set("theme", "dark");
         return u.toString();
-      } catch {
-        return null;
-      }
+      } catch { return null; }
     }
-
     function loadEmbed(url) {
       const embed = toEmbedUrl(url);
-      if (!embed) {
-        alert("Please paste a valid music.apple.com link.");
-        return;
-      }
+      if (!embed) return alert("Please paste a valid music.apple.com link.");
       $("am-iframe").src = embed;
       $("am-url").value = url;
       localStorage.setItem("tesla_am_last_url", url);
     }
-
     const savedUrl = localStorage.getItem("tesla_am_last_url");
     if (savedUrl) loadEmbed(savedUrl);
-
     $("btn-load-embed").addEventListener("click", () => loadEmbed($("am-url").value));
-    $("am-url").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") loadEmbed($("am-url").value);
-    });
-
-    document.querySelectorAll(".chip[data-url]").forEach((chip) => {
-      chip.addEventListener("click", () => loadEmbed(chip.dataset.url));
-    });
-
-    $("btn-open-am").addEventListener("click", () => {
-      window.open("https://music.apple.com", "_blank");
-    });
+    $("am-url").addEventListener("keydown", (e) => { if (e.key === "Enter") loadEmbed($("am-url").value); });
+    document.querySelectorAll(".chip[data-url]").forEach((c) => c.addEventListener("click", () => loadEmbed(c.dataset.url)));
+    $("btn-open-am").addEventListener("click", () => window.open("https://music.apple.com", "_blank"));
 
     // --- MusicKit JS ---
     let music = null;
@@ -371,111 +404,319 @@
     if (savedToken) $("mk-token").value = savedToken;
 
     function updateNowPlaying() {
-      if (!music) return;
+      if (!music || !music.nowPlayingItem) return;
       const item = music.nowPlayingItem;
-      if (!item) return;
       $("np-box").style.display = "flex";
       $("np-title").textContent = item.title || "Unknown Track";
       $("np-artist").textContent = item.artistName || "";
-      const art = item.artworkURL ? item.artworkURL.replace("{w}", "128").replace("{h}", "128") : "";
-      $("np-art").src = art;
+      $("np-art").src = item.artworkURL ? item.artworkURL.replace("{w}", "128").replace("{h}", "128") : "";
     }
-
     $("btn-mk-init").addEventListener("click", async () => {
       const token = $("mk-token").value.trim();
-      if (!token) {
-        $("mk-status").textContent = "Paste a MusicKit Developer Token first.";
-        return;
-      }
-      if (!window.MusicKit) {
-        $("mk-status").textContent = "MusicKit JS is still loading — try again in a second.";
-        return;
-      }
+      if (!token) return ($("mk-status").textContent = "Paste a MusicKit Developer Token first.");
+      if (!window.MusicKit) return ($("mk-status").textContent = "MusicKit JS still loading...");
       try {
         $("mk-status").textContent = "Configuring MusicKit...";
-        music = await MusicKit.configure({
-          developerToken: token,
-          app: { name: "Tesla Model S Dashboard", build: "1.0.0" }
-        });
+        music = await MusicKit.configure({ developerToken: token, app: { name: "Tesla Model S Dashboard", build: "1.1.0" } });
         localStorage.setItem("tesla_mk_token", token);
         $("btn-mk-auth").disabled = false;
         $("mk-transport").style.display = "flex";
         $("mk-search-row").style.display = "flex";
         music.addEventListener("nowPlayingItemDidChange", updateNowPlaying);
-        $("mk-status").textContent = music.isAuthorized
-          ? "Connected & signed in to Apple Music."
-          : "Connected. Tap 'Sign In' for full-track playback.";
-      } catch (err) {
-        $("mk-status").textContent = "MusicKit error: " + (err.message || err);
-      }
+        $("mk-status").textContent = music.isAuthorized ? "Connected & signed in." : "Connected. Tap 'Sign In' for full playback.";
+      } catch (err) { $("mk-status").textContent = "MusicKit error: " + (err.message || err); }
     });
-
     $("btn-mk-auth").addEventListener("click", async () => {
       if (!music) return;
-      try {
-        await music.authorize();
-        $("mk-status").textContent = "Signed in to Apple Music!";
-      } catch (err) {
-        $("mk-status").textContent = "Sign-in failed: " + (err.message || err);
-      }
+      try { await music.authorize(); $("mk-status").textContent = "Signed in to Apple Music!"; }
+      catch (err) { $("mk-status").textContent = "Sign-in failed: " + (err.message || err); }
     });
-
-    $("btn-playpause").addEventListener("click", async () => {
-      if (!music) return;
-      if (music.isPlaying) await music.pause();
-      else await music.play();
-    });
+    $("btn-playpause").addEventListener("click", async () => { if (!music) return; music.isPlaying ? await music.pause() : await music.play(); });
     $("btn-prev").addEventListener("click", () => music && music.skipToPreviousItem());
     $("btn-next").addEventListener("click", () => music && music.skipToNextItem());
-
     async function doSearch() {
       if (!music) return;
       const term = $("mk-query").value.trim();
       if (!term) return;
       $("mk-status").textContent = `Searching "${term}"...`;
       try {
-        const res = await music.api.music(`/v1/catalog/${music.storefrontId}/search`, {
-          term,
-          types: "songs",
-          limit: 15
-        });
+        const res = await music.api.music(`/v1/catalog/${music.storefrontId}/search`, { term, types: "songs", limit: 15 });
         const songs = res?.data?.results?.songs?.data || [];
         $("mk-status").textContent = `Found ${songs.length} songs.`;
         $("mk-results").innerHTML = "";
         songs.forEach((song) => {
           const el = document.createElement("div");
           el.className = "track-item";
-          el.innerHTML = `
-            <div class="track-info">
-              <div class="track-name">${song.attributes.name}</div>
-              <div class="track-sub">${song.attributes.artistName} — ${song.attributes.albumName}</div>
-            </div>
-            <button class="btn">Play</button>
-          `;
-          el.addEventListener("click", async () => {
-            await music.setQueue({ song: song.id, startPlaying: true });
-            updateNowPlaying();
-          });
+          el.innerHTML = `<div class="track-info"><div class="track-name">${song.attributes.name}</div><div class="track-sub">${song.attributes.artistName} — ${song.attributes.albumName}</div></div><button class="btn">Play</button>`;
+          el.addEventListener("click", async () => { await music.setQueue({ song: song.id, startPlaying: true }); updateNowPlaying(); });
           $("mk-results").appendChild(el);
         });
-      } catch (err) {
-        $("mk-status").textContent = "Search failed: " + (err.message || err);
+      } catch (err) { $("mk-status").textContent = "Search failed: " + (err.message || err); }
+    }
+    $("btn-mk-search").addEventListener("click", doSearch);
+    $("mk-query").addEventListener("keydown", (e) => { if (e.key === "Enter") doSearch(); });
+
+    // --- Quality Comparator + 48 kHz Reference Synth + Live Stream ---
+    let compCtx = null;
+    let inputBus = null;
+    let lpFilter1 = null;
+    let lpFilter2 = null;
+    let shaper = null;
+    let dynComp = null;
+    let analyser = null;
+    let synthTimer = null;
+    let currentTier = "lossless";
+    let streamSourceNode = null;
+    let rafId = null;
+
+    function makeQuantizeCurve(bits) {
+      if (!bits) return null;
+      const n = 4096;
+      const curve = new Float32Array(n);
+      const levels = Math.pow(2, bits - 1);
+      for (let i = 0; i < n; i++) {
+        const x = (i * 2) / n - 1;
+        curve[i] = Math.round(x * levels) / levels;
+      }
+      return curve;
+    }
+
+    const TIERS = {
+      lossless: { label: "Lossless 48 kHz (full 20 kHz bandwidth, zero compression)", freq: 22000, bits: null, threshold: 0, ratio: 1 },
+      bt256:    { label: "Bluetooth AAC ~256 kbps (~17.5 kHz roll-off, subtle dynamics)", freq: 17500, bits: 13, threshold: -12, ratio: 1.5 },
+      car128:   { label: "Tesla In-Car ~128 kbps (~15 kHz cutoff, squashed dynamics + grit)", freq: 14800, bits: 10, threshold: -20, ratio: 3.5 },
+      low64:    { label: "Low Bitrate ~64 kbps (~11 kHz cutoff, obvious quantization)", freq: 10800, bits: 7, threshold: -28, ratio: 6 }
+    };
+
+    function initCompGraph() {
+      if (compCtx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      compCtx = new AC();
+      inputBus = compCtx.createGain();
+      inputBus.gain.value = 0.7;
+
+      lpFilter1 = compCtx.createBiquadFilter();
+      lpFilter1.type = "lowpass";
+      lpFilter1.Q.value = 0.7;
+
+      lpFilter2 = compCtx.createBiquadFilter();
+      lpFilter2.type = "lowpass";
+      lpFilter2.Q.value = 0.7;
+
+      shaper = compCtx.createWaveShaper();
+      dynComp = compCtx.createDynamicsCompressor();
+      analyser = compCtx.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = 0.8;
+
+      inputBus.connect(lpFilter1);
+      lpFilter1.connect(lpFilter2);
+      lpFilter2.connect(shaper);
+      shaper.connect(dynComp);
+      dynComp.connect(analyser);
+      analyser.connect(compCtx.destination);
+
+      applyTier(currentTier, true);
+      drawSpectrum();
+    }
+
+    function applyTier(tier, silentStatus = false) {
+      currentTier = tier;
+      const cfg = TIERS[tier];
+      if (compCtx) {
+        const now = compCtx.currentTime;
+        lpFilter1.frequency.setTargetAtTime(cfg.freq, now, 0.03);
+        lpFilter2.frequency.setTargetAtTime(cfg.freq, now, 0.03);
+        shaper.curve = makeQuantizeCurve(cfg.bits);
+        dynComp.threshold.setTargetAtTime(cfg.threshold, now, 0.03);
+        dynComp.ratio.setTargetAtTime(cfg.ratio, now, 0.03);
+      }
+      if (!silentStatus) {
+        $("comp-status").textContent = "Active profile: " + cfg.label;
       }
     }
 
-    $("btn-mk-search").addEventListener("click", doSearch);
-    $("mk-query").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") doSearch();
+    document.querySelectorAll(".tier-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tier-btn").forEach((b) => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        applyTier(btn.dataset.tier);
+      });
+    });
+
+    // Rich 48 kHz musical reference loop (sub-bass + warm stereo pad + crisp 16-20kHz hi-hat shimmer)
+    function startRefTrack() {
+      initCompGraph();
+      if (compCtx.state === "suspended") compCtx.resume();
+      if (synthTimer) return;
+
+      const chords = [
+        [130.81, 196.00, 246.94, 293.66, 392.00], // Cmaj9
+        [110.00, 164.81, 220.00, 261.63, 329.63], // Am7
+        [87.31,  174.61, 220.00, 261.63, 349.23], // Fmaj7
+        [98.00,  196.00, 246.94, 293.66, 392.00]  // G6
+      ];
+      let step = 0;
+
+      // Pre-generate crisp white noise buffer for cymbal/hi-hat transients (full 24 kHz Nyquist)
+      const noiseBuf = compCtx.createBuffer(2, compCtx.sampleRate * 0.15, compCtx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = noiseBuf.getChannelData(ch);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (compCtx.sampleRate * 0.035));
+      }
+
+      const tick = () => {
+        const now = compCtx.currentTime;
+        // Every 8 steps (2s), trigger a lush stereo chord + sub-bass
+        if (step % 8 === 0) {
+          const chord = chords[(step / 8) % chords.length];
+          chord.forEach((freq, idx) => {
+            const osc = compCtx.createOscillator();
+            const g = compCtx.createGain();
+            const pan = compCtx.createStereoPanner();
+            osc.type = idx === 0 ? "sine" : "triangle";
+            osc.frequency.value = freq;
+            pan.pan.value = idx === 0 ? 0 : (idx % 2 === 0 ? 0.55 : -0.55);
+
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(idx === 0 ? 0.28 : 0.085, now + 0.08);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 1.95);
+
+            osc.connect(g);
+            g.connect(pan);
+            pan.connect(inputBus);
+            osc.start(now);
+            osc.stop(now + 2.0);
+          });
+        }
+
+        // Every step (250ms), play crisp high-frequency hi-hat/air percussion (exposes 128k vs Lossless!)
+        const noise = compCtx.createBufferSource();
+        noise.buffer = noiseBuf;
+        const hp = compCtx.createBiquadFilter();
+        hp.type = "highpass";
+        hp.frequency.value = step % 2 === 0 ? 9000 : 12500;
+        const ng = compCtx.createGain();
+        ng.gain.value = step % 4 === 2 ? 0.22 : 0.11;
+        const npan = compCtx.createStereoPanner();
+        npan.pan.value = step % 2 === 0 ? -0.35 : 0.35;
+
+        noise.connect(hp);
+        hp.connect(ng);
+        ng.connect(npan);
+        npan.connect(inputBus);
+        noise.start(now);
+
+        step++;
+      };
+
+      tick();
+      synthTimer = setInterval(tick, 250);
+      $("btn-synth").disabled = true;
+      $("btn-stop-ref").disabled = false;
+      $("comp-status").textContent = "Playing 48 kHz reference track · Profile: " + TIERS[currentTier].label;
+    }
+
+    function stopRefTrack() {
+      if (synthTimer) { clearInterval(synthTimer); synthTimer = null; }
+      $("btn-synth").disabled = false;
+      $("btn-stop-ref").disabled = true;
+    }
+
+    $("btn-synth").addEventListener("click", startRefTrack);
+    $("btn-stop-ref").addEventListener("click", stopRefTrack);
+
+    // Blind A/B Test
+    let blindMap = null;
+    $("btn-blind-start").addEventListener("click", () => {
+      initCompGraph();
+      if (!synthTimer && $("stream-audio").paused) startRefTrack();
+      const swap = Math.random() < 0.5;
+      blindMap = { A: swap ? "lossless" : "car128", B: swap ? "car128" : "lossless" };
+      $("btn-blind-a").disabled = false;
+      $("btn-blind-b").disabled = false;
+      $("btn-blind-reveal").disabled = false;
+      applyTier(blindMap.A, true);
+      $("comp-status").textContent = "Blind Test active — labels hidden.";
+      $("blind-status").textContent = "Listening to A. Switch between A and B, then tap Reveal.";
+    });
+    $("btn-blind-a").addEventListener("click", () => {
+      if (!blindMap) return;
+      applyTier(blindMap.A, true);
+      $("blind-status").textContent = "Listening to A...";
+    });
+    $("btn-blind-b").addEventListener("click", () => {
+      if (!blindMap) return;
+      applyTier(blindMap.B, true);
+      $("blind-status").textContent = "Listening to B...";
+    });
+    $("btn-blind-reveal").addEventListener("click", () => {
+      if (!blindMap) return;
+      const fmt = (t) => t === "lossless" ? "Lossless 48 kHz" : "128 kbps (Tesla In-Car)";
+      $("blind-status").textContent = `Reveal: A = ${fmt(blindMap.A)} | B = ${fmt(blindMap.B)}`;
+    });
+
+    // Spectrum visualizer
+    function drawSpectrum() {
+      const canvas = $("spectrum");
+      const ctx = canvas.getContext("2d");
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      const render = () => {
+        rafId = requestAnimationFrame(render);
+        analyser.getByteFrequencyData(data);
+        ctx.fillStyle = "#090b10";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const bars = 96;
+        const step = Math.floor(data.length / bars);
+        const bw = canvas.width / bars;
+        for (let i = 0; i < bars; i++) {
+          const val = data[i * step] / 255;
+          const h = val * (canvas.height - 22);
+          ctx.fillStyle = i > 62 ? "#10b981" : "#3b82f6";
+          ctx.fillRect(i * bw, canvas.height - 18 - h, bw - 1.5, h);
+        }
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "11px sans-serif";
+        ctx.fillText("20 Hz", 6, canvas.height - 4);
+        ctx.fillText("10 kHz", canvas.width * 0.42, canvas.height - 4);
+        ctx.fillText("15 kHz", canvas.width * 0.63, canvas.height - 4);
+        ctx.fillText("20+ kHz", canvas.width - 48, canvas.height - 4);
+      };
+      render();
+    }
+
+    // Lossless Stream Player
+    const savedStream = localStorage.getItem("tesla_stream_url");
+    if (savedStream) $("stream-url").value = savedStream;
+
+    $("btn-stream-play").addEventListener("click", async () => {
+      const url = $("stream-url").value.trim();
+      if (!url) return ($("stream-status").textContent = "Paste a stream or FLAC URL first.");
+      localStorage.setItem("tesla_stream_url", url);
+      const audioEl = $("stream-audio");
+      audioEl.src = url;
+      try {
+        initCompGraph();
+        if (compCtx.state === "suspended") await compCtx.resume();
+        if (!streamSourceNode) {
+          streamSourceNode = compCtx.createMediaElementSource(audioEl);
+          streamSourceNode.connect(inputBus);
+        }
+        await audioEl.play();
+        $("stream-status").textContent = "Playing stream through Quality Comparator (48 kHz).";
+      } catch (err) {
+        $("stream-status").textContent = "Playback error (check CORS/URL): " + (err.message || err);
+      }
     });
 
     // --- Audio Diagnostics ---
     $("ua").textContent = "User-Agent: " + navigator.userAgent;
-    let audioCtx = null;
+    let diagCtx = null;
 
     function row(label, value, cls = "") {
       return `<div class="row"><span class="label">${label}</span><span class="val ${cls}">${value}</span></div>`;
     }
-
     async function checkCodecs() {
       const tests = [
         { name: "Dolby Atmos (E-AC-3 JOC / Spatial)", contentType: 'audio/mp4; codecs="ec-3"', channels: "6", spatialRendering: true },
@@ -486,111 +727,74 @@
         { name: "AAC 5.1 (MP4)",                      contentType: 'audio/mp4; codecs="mp4a.40.2"', channels: "6" },
         { name: "FLAC 5.1",                           contentType: 'audio/flac', channels: "6" }
       ];
-
       const audioEl = document.createElement("audio");
       let html = "";
-
       for (const t of tests) {
         let mcSupported = "N/A";
-        if (navigator.mediaCapabilities && navigator.mediaCapabilities.decodingInfo) {
+        if (navigator.mediaCapabilities?.decodingInfo) {
           try {
-            const cfg = {
-              type: "file",
-              audio: {
-                contentType: t.contentType,
-                channels: t.channels,
-                bitrate: 768000,
-                samplerate: 48000
-              }
-            };
+            const cfg = { type: "file", audio: { contentType: t.contentType, channels: t.channels, bitrate: 768000, samplerate: 48000 } };
             if (t.spatialRendering) cfg.audio.spatialRendering = true;
             const res = await navigator.mediaCapabilities.decodingInfo(cfg);
             mcSupported = res.supported ? "Yes" : "No";
-          } catch {
-            mcSupported = "No";
-          }
+          } catch { mcSupported = "No"; }
         }
-
         const mse = window.MediaSource ? MediaSource.isTypeSupported(t.contentType) : false;
         const canPlay = audioEl.canPlayType(t.contentType) || "no";
         const ok = mcSupported === "Yes" || mse || (canPlay !== "no" && canPlay !== "");
-        const summary = ok
-          ? `Supported (MC:${mcSupported}, MSE:${mse ? "Yes" : "No"})`
-          : "Not supported";
-
-        html += row(t.name, summary, ok ? "yes" : "no");
+        html += row(t.name, ok ? `Supported (MC:${mcSupported}, MSE:${mse ? "Yes" : "No"})` : "Not supported", ok ? "yes" : "no");
       }
-
       $("codec-info").innerHTML = html;
     }
-
     async function runDiagnostics() {
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === "suspended") await audioCtx.resume();
-
-      const dest = audioCtx.destination;
+      if (!diagCtx) diagCtx = new AC();
+      if (diagCtx.state === "suspended") await diagCtx.resume();
+      const dest = diagCtx.destination;
       const maxCh = dest.maxChannelCount;
-
       let setResult = maxCh;
       try {
         dest.channelCount = maxCh;
         dest.channelCountMode = "explicit";
         dest.channelInterpretation = "discrete";
         setResult = dest.channelCount;
-      } catch {
-        setResult = `${dest.channelCount} (locked)`;
-      }
-
-      const verdict = maxCh > 2
-        ? `${maxCh} channels (Multi-channel possible!)`
-        : `${maxCh} channels (Stereo only)`;
-
+      } catch { setResult = `${dest.channelCount} (locked)`; }
       $("audio-info").innerHTML =
-        row("Max Channel Count", verdict, maxCh > 2 ? "yes" : "no") +
+        row("Max Channel Count", maxCh > 2 ? `${maxCh} channels (Multi-channel possible!)` : `${maxCh} channels (Stereo only)`, maxCh > 2 ? "yes" : "no") +
         row("Active Channel Count", setResult) +
-        row("Sample Rate", `${audioCtx.sampleRate} Hz`) +
-        row("Base Latency", audioCtx.baseLatency ? `${(audioCtx.baseLatency * 1000).toFixed(1)} ms` : "N/A");
-
+        row("Sample Rate", `${diagCtx.sampleRate} Hz`) +
+        row("Base Latency", diagCtx.baseLatency ? `${(diagCtx.baseLatency * 1000).toFixed(1)} ms` : "N/A");
       $("btn-tone").disabled = false;
       await checkCodecs();
     }
-
     async function playSweep() {
-      if (!audioCtx) return;
-      if (audioCtx.state === "suspended") await audioCtx.resume();
-
+      if (!diagCtx) return;
+      if (diagCtx.state === "suspended") await diagCtx.resume();
       const btn = $("btn-tone");
       btn.disabled = true;
-
-      const count = audioCtx.destination.maxChannelCount;
+      const count = diagCtx.destination.maxChannelCount;
       const names = ["Front Left (0)", "Front Right (1)", "Center (2)", "LFE/Sub (3)", "Surround Left (4)", "Surround Right (5)", "Rear Left (6)", "Rear Right (7)"];
-      const merger = audioCtx.createChannelMerger(count);
-      merger.connect(audioCtx.destination);
-
+      const merger = diagCtx.createChannelMerger(count);
+      merger.connect(diagCtx.destination);
       for (let ch = 0; ch < count; ch++) {
         $("tone-status").textContent = `Playing test tone on channel ${ch + 1}/${count}: ${names[ch] || "Ch " + ch}`;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
+        const osc = diagCtx.createOscillator();
+        const gain = diagCtx.createGain();
         osc.type = "sine";
         osc.frequency.value = ch === 3 ? 80 : 440;
         gain.gain.value = 0.2;
-
         osc.connect(gain);
         gain.connect(merger, 0, ch);
-
         osc.start();
         await new Promise((r) => setTimeout(r, 900));
         osc.stop();
         osc.disconnect();
         await new Promise((r) => setTimeout(r, 250));
       }
-
       merger.disconnect();
       $("tone-status").textContent = "Sweep complete.";
       btn.disabled = false;
     }
-
     $("btn-run").addEventListener("click", runDiagnostics);
     $("btn-tone").addEventListener("click", playSweep);
   </script>

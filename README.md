@@ -1,4 +1,4 @@
-# Tesla Model S Dashboard — Apple Music & Audio Diagnostics
+# Tesla Model S Dashboard — Apple Music, Lossless & Quality Comparator
 
 A lightweight single-page dashboard for the Tesla Model S touchscreen browser.
 
@@ -8,6 +8,9 @@ Open `https://saadnajmi.github.io/tesla-audio-test/` in your Model S browser.
 
 ## Features
 
-- **Apple Music Quick Embed**: Paste any `music.apple.com` playlist, album, or song link to play immediately (includes preset playlists and remembers your last URL).
-- **Apple Music Full Control (MusicKit JS)**: Optional full search, playback, and transport controls using an Apple MusicKit Developer Token (stored only in your browser's `localStorage`).
+- **Apple Music**: Quick embed player for any `music.apple.com` playlist/album/song URL, plus optional **MusicKit JS** full search and transport controls.
+- **Lossless & Quality Level Comparator**:
+  - Real-time A/B switcher comparing **Lossless 48 kHz**, **Bluetooth AAC (~256 kbps)**, **Tesla In-Car (~128 kbps)**, and **Low Bitrate (~64 kbps)** with a live frequency spectrum analyzer.
+  - Built-in **48 kHz reference track** + **Blind A/B Test** (Lossless vs. 128 kbps).
+  - **Lossless Stream / FLAC Player** for streaming 48 kHz FLAC/Opus/WAV from a Mac (`BlackHole` + `ffmpeg`) or self-hosted server (Plex, Jellyfin, Navidrome).
 - **Audio & Surround Diagnostics**: Checks `AudioContext.destination.maxChannelCount`, sample rate, surround/Dolby codec support, and runs a channel tone sweep.
