@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tesla Audio & Surround Diagnostics</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f1115;
+      --card: #181c23;
+      --border: #2a303c;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --ok: #22c55e;
+      --no: #ef4444;
+      --accent: #3b82f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    h1 { margin: 0 0 8px; font-size: 28px; }
+    p.sub { margin: 0 0 24px; color: var(--muted); font-size: 16px; }
+    .controls { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 14px 22px;
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary { background: #273043; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 18px; color: #cbd5e1; }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 15px;
+    }
+    .row:last-child { border-bottom: none; }
+    .label { color: var(--muted); }
+    .val { font-weight: 600; text-align: right; }
+    .yes { color: var(--ok); }
+    .no { color: var(--no); }
+    .status {
+      margin-top: 12px;
+      font-size: 15px;
+      color: #93c5fd;
+      min-height: 22px;
+    }
+    .ua {
+      margin-top: 16px;
+      font-size: 13px;
+      color: var(--muted);
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <h1>Tesla Browser Audio Diagnostics</h1>
+  <p class="sub">Checks Web Audio channel count, Dolby/surround codec support, and tests discrete channel output.</p>
+
+  <div class="controls">
+    <button id="btn-run">Run Diagnostics</button>
+    <button id="btn-tone" class="secondary" disabled>Play Channel Sweep</button>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Web Audio Output</h2>
+      <div id="audio-info"><div class="row"><span class="label">Tap "Run Diagnostics" to inspect AudioContext</span></div></div>
+      <div id="tone-status" class="status"></div>
+    </div>
+
+    <div class="card">
+      <h2>Surround & Dolby Codec Support</h2>
+      <div id="codec-info"><div class="row"><span class="label">Waiting...</span></div></div>
+    </div>
+  </div>
+
+  <div class="ua" id="ua"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    $("ua").textContent = "User-Agent: " + navigator.userAgent;
+
+    let audioCtx = null;
+
+    function row(label, value, cls = "") {
+      return `<div class="row"><span class="label">${label}</span><span class="val ${cls}">${value}</span></div>`;
+    }
+
+    async function checkCodecs() {
+      const tests = [
+        { name: "Dolby Atmos (E-AC-3 JOC / Spatial)", contentType: 'audio/mp4; codecs="ec-3"', channels: "6", spatialRendering: true },
+        { name: "Dolby Digital Plus (E-AC-3 5.1)",    contentType: 'audio/mp4; codecs="ec-3"', channels: "6" },
+        { name: "Dolby Digital (AC-3 5.1)",           contentType: 'audio/mp4; codecs="ac-3"', channels: "6" },
+        { name: "Dolby AC-4",                         contentType: 'audio/mp4; codecs="ac-4"', channels: "6" },
+        { name: "Opus 5.1 (WebM)",                    contentType: 'audio/webm; codecs="opus"', channels: "6" },
+        { name: "AAC 5.1 (MP4)",                      contentType: 'audio/mp4; codecs="mp4a.40.2"', channels: "6" },
+        { name: "FLAC 5.1",                           contentType: 'audio/flac', channels: "6" }
+      ];
+
+      const audioEl = document.createElement("audio");
+      let html = "";
+
+      for (const t of tests) {
+        let mcSupported = "N/A";
+        if (navigator.mediaCapabilities && navigator.mediaCapabilities.decodingInfo) {
+          try {
+            const cfg = {
+              type: "file",
+              audio: {
+                contentType: t.contentType,
+                channels: t.channels,
+                bitrate: 768000,
+                samplerate: 48000
+              }
+            };
+            if (t.spatialRendering) cfg.audio.spatialRendering = true;
+            const res = await navigator.mediaCapabilities.decodingInfo(cfg);
+            mcSupported = res.supported ? "Yes" : "No";
+          } catch (e) {
+            mcSupported = "No";
+          }
+        }
+
+        const mse = window.MediaSource ? MediaSource.isTypeSupported(t.contentType) : false;
+        const canPlay = audioEl.canPlayType(t.contentType) || "no";
+        const ok = mcSupported === "Yes" || mse || (canPlay !== "no" && canPlay !== "");
+        const summary = ok
+          ? `Supported (MC:${mcSupported}, MSE:${mse ? "Yes" : "No"})`
+          : "Not supported";
+
+        html += row(t.name, summary, ok ? "yes" : "no");
+      }
+
+      $("codec-info").innerHTML = html;
+    }
+
+    async function runDiagnostics() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") await audioCtx.resume();
+
+      const dest = audioCtx.destination;
+      const maxCh = dest.maxChannelCount;
+
+      let setResult = maxCh;
+      try {
+        dest.channelCount = maxCh;
+        dest.channelCountMode = "explicit";
+        dest.channelInterpretation = "discrete";
+        setResult = dest.channelCount;
+      } catch (e) {
+        setResult = `${dest.channelCount} (locked)`;
+      }
+
+      const verdict = maxCh > 2
+        ? `${maxCh} channels (Multi-channel possible!)`
+        : `${maxCh} channels (Stereo only)`;
+
+      $("audio-info").innerHTML =
+        row("Max Channel Count", verdict, maxCh > 2 ? "yes" : "no") +
+        row("Active Channel Count", setResult) +
+        row("Sample Rate", `${audioCtx.sampleRate} Hz`) +
+        row("Base Latency", audioCtx.baseLatency ? `${(audioCtx.baseLatency * 1000).toFixed(1)} ms` : "N/A");
+
+      $("btn-tone").disabled = false;
+      await checkCodecs();
+    }
+
+    async function playSweep() {
+      if (!audioCtx) return;
+      if (audioCtx.state === "suspended") await audioCtx.resume();
+
+      const btn = $("btn-tone");
+      btn.disabled = true;
+
+      const count = audioCtx.destination.maxChannelCount;
+      const names = ["Front Left (0)", "Front Right (1)", "Center (2)", "LFE/Sub (3)", "Surround Left (4)", "Surround Right (5)", "Rear Left (6)", "Rear Right (7)"];
+      const merger = audioCtx.createChannelMerger(count);
+      merger.connect(audioCtx.destination);
+
+      for (let ch = 0; ch < count; ch++) {
+        $("tone-status").textContent = `Playing test tone on channel ${ch + 1}/${count}: ${names[ch] || "Ch " + ch}`;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = ch === 3 ? 80 : 440;
+        gain.gain.value = 0.2;
+
+        osc.connect(gain);
+        gain.connect(merger, 0, ch);
+
+        osc.start();
+        await new Promise((r) => setTimeout(r, 900));
+        osc.stop();
+        osc.disconnect();
+        await new Promise((r) => setTimeout(r, 250));
+      }
+
+      merger.disconnect();
+      $("tone-status").textContent = "Sweep complete.";
+      btn.disabled = false;
+    }
+
+    $("btn-run").addEventListener("click", runDiagnostics);
+    $("btn-tone").addEventListener("click", playSweep);
+  </script>
+</body>
+</html>
