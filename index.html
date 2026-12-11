@@ -3,55 +3,189 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tesla Audio & Surround Diagnostics</title>
+  <title>Tesla Model S Dashboard — Apple Music & Audio Diagnostics</title>
+  <script src="https://js-cdn.music.apple.com/musickit/v3/musickit.js" async></script>
   <style>
     :root {
       color-scheme: dark;
-      --bg: #0f1115;
-      --card: #181c23;
-      --border: #2a303c;
-      --text: #f1f5f9;
+      --bg: #0b0d12;
+      --surface: #151922;
+      --surface-2: #1d2330;
+      --border: #2a3242;
+      --text: #f8fafc;
       --muted: #94a3b8;
+      --accent: #fa2d48; /* Apple Music pink-red */
+      --blue: #3b82f6;
       --ok: #22c55e;
       --no: #ef4444;
-      --accent: #3b82f6;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 24px;
+      padding: 20px 24px 36px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
+      line-height: 1.45;
     }
-    h1 { margin: 0 0 8px; font-size: 28px; }
-    p.sub { margin: 0 0 24px; color: var(--muted); font-size: 16px; }
-    .controls { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
-    button {
-      background: var(--accent);
-      color: #fff;
-      border: none;
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: -0.01em;
+    }
+    .tabs {
+      display: flex;
+      gap: 10px;
+    }
+    .tab-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 14px 22px;
-      font-size: 18px;
+      padding: 12px 20px;
+      font-size: 16px;
       font-weight: 600;
       cursor: pointer;
     }
-    button.secondary { background: #273043; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .tab-btn.active.blue {
+      background: var(--blue);
+      border-color: var(--blue);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
       gap: 16px;
     }
     .card {
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 18px 20px;
     }
-    .card h2 { margin: 0 0 12px; font-size: 18px; color: #cbd5e1; }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+      color: #e2e8f0;
+    }
+    .card p.hint {
+      margin: 0 0 14px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .input-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    input[type="text"], input[type="password"] {
+      flex: 1;
+      min-width: 200px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 16px;
+    }
+    button.btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.btn.blue { background: var(--blue); }
+    button.btn.secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .presets {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .chip {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .embed-wrap iframe {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      background: #000;
+    }
+
+    /* MusicKit player */
+    .now-playing {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 14px 0;
+      padding: 12px;
+      background: var(--surface-2);
+      border-radius: 12px;
+    }
+    .now-playing img {
+      width: 64px;
+      height: 64px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: var(--bg);
+    }
+    .np-meta { flex: 1; min-width: 0; }
+    .np-title { font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .np-artist { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .transport { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .results {
+      max-height: 300px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .track-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .track-item:hover { background: #262f42; }
+    .track-info { min-width: 0; flex: 1; }
+    .track-name { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track-sub { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Diagnostics */
     .row {
       display: flex;
       justify-content: space-between;
@@ -66,10 +200,10 @@
     .yes { color: var(--ok); }
     .no { color: var(--no); }
     .status {
-      margin-top: 12px;
-      font-size: 15px;
+      margin-top: 10px;
+      font-size: 14px;
       color: #93c5fd;
-      min-height: 22px;
+      min-height: 20px;
     }
     .ua {
       margin-top: 16px;
@@ -80,33 +214,262 @@
   </style>
 </head>
 <body>
-  <h1>Tesla Browser Audio Diagnostics</h1>
-  <p class="sub">Checks Web Audio channel count, Dolby/surround codec support, and tests discrete channel output.</p>
+  <header>
+    <h1>Model S Dashboard</h1>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="music">Apple Music</button>
+      <button class="tab-btn blue" data-tab="diag">Audio Diagnostics</button>
+    </div>
+  </header>
 
-  <div class="controls">
-    <button id="btn-run">Run Diagnostics</button>
-    <button id="btn-tone" class="secondary" disabled>Play Channel Sweep</button>
-  </div>
+  <!-- APPLE MUSIC PANEL -->
+  <section id="tab-music" class="panel active">
+    <div class="grid">
+      <!-- Instant Embed Player -->
+      <div class="card">
+        <h2>Apple Music Player (Quick Embed)</h2>
+        <p class="hint">Paste any <code>music.apple.com</code> album, playlist, or song link — works immediately with no API key. Sign in inside the player for full tracks.</p>
 
-  <div class="grid">
-    <div class="card">
-      <h2>Web Audio Output</h2>
-      <div id="audio-info"><div class="row"><span class="label">Tap "Run Diagnostics" to inspect AudioContext</span></div></div>
-      <div id="tone-status" class="status"></div>
+        <div class="input-row">
+          <input id="am-url" type="text" placeholder="https://music.apple.com/us/playlist/..." />
+          <button id="btn-load-embed" class="btn">Load</button>
+        </div>
+
+        <div class="presets">
+          <button class="chip" data-url="https://music.apple.com/us/playlist/todays-hits/pl.f4d106fed2bd41149aaacabb233eb5eb">Today's Hits</button>
+          <button class="chip" data-url="https://music.apple.com/us/playlist/pure-focus/pl.dbd712beded846528730350579d696b3">Pure Focus</button>
+          <button class="chip" data-url="https://music.apple.com/us/playlist/spatial-audio-hits/pl.ba2404fbc4464b8ba2d60399189cf24e">Spatial Audio Hits</button>
+          <button class="chip" id="btn-open-am">Open music.apple.com ↗</button>
+        </div>
+
+        <div class="embed-wrap" id="embed-wrap">
+          <iframe
+            id="am-iframe"
+            allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write"
+            height="450"
+            sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation"
+            src="https://embed.music.apple.com/us/playlist/todays-hits/pl.f4d106fed2bd41149aaacabb233eb5eb?theme=dark">
+          </iframe>
+        </div>
+      </div>
+
+      <!-- Full MusicKit JS Player -->
+      <div class="card">
+        <h2>Apple Music Full Control (MusicKit JS)</h2>
+        <p class="hint">For full custom search, library access, and touchscreen transport controls, paste an Apple Developer MusicKit JWT token (stored only in your car's browser).</p>
+
+        <div class="input-row">
+          <input id="mk-token" type="password" placeholder="Apple MusicKit Developer Token (JWT)" />
+          <button id="btn-mk-init" class="btn">Connect</button>
+          <button id="btn-mk-auth" class="btn secondary" disabled>Sign In</button>
+        </div>
+        <div id="mk-status" class="status">Not connected.</div>
+
+        <div class="now-playing" id="np-box" style="display:none;">
+          <img id="np-art" src="" alt="" />
+          <div class="np-meta">
+            <div class="np-title" id="np-title">Nothing playing</div>
+            <div class="np-artist" id="np-artist">—</div>
+          </div>
+        </div>
+
+        <div class="transport" id="mk-transport" style="display:none;">
+          <button class="btn secondary" id="btn-prev">⏮ Prev</button>
+          <button class="btn" id="btn-playpause">⏯ Play / Pause</button>
+          <button class="btn secondary" id="btn-next">⏭ Next</button>
+        </div>
+
+        <div class="input-row" id="mk-search-row" style="display:none;">
+          <input id="mk-query" type="text" placeholder="Search songs, artists, albums..." />
+          <button id="btn-mk-search" class="btn">Search</button>
+        </div>
+
+        <div class="results" id="mk-results"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DIAGNOSTICS PANEL -->
+  <section id="tab-diag" class="panel">
+    <div class="input-row" style="margin-bottom:18px;">
+      <button id="btn-run" class="btn blue">Run Diagnostics</button>
+      <button id="btn-tone" class="btn secondary" disabled>Play Channel Sweep</button>
     </div>
 
-    <div class="card">
-      <h2>Surround & Dolby Codec Support</h2>
-      <div id="codec-info"><div class="row"><span class="label">Waiting...</span></div></div>
-    </div>
-  </div>
+    <div class="grid">
+      <div class="card">
+        <h2>Web Audio Output</h2>
+        <div id="audio-info"><div class="row"><span class="label">Tap "Run Diagnostics" to inspect AudioContext</span></div></div>
+        <div id="tone-status" class="status"></div>
+      </div>
 
-  <div class="ua" id="ua"></div>
+      <div class="card">
+        <h2>Surround & Dolby Codec Support</h2>
+        <div id="codec-info"><div class="row"><span class="label">Waiting...</span></div></div>
+      </div>
+    </div>
+
+    <div class="ua" id="ua"></div>
+  </section>
 
   <script>
     const $ = (id) => document.getElementById(id);
-    $("ua").textContent = "User-Agent: " + navigator.userAgent;
 
+    // --- Tabs ---
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        $("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // --- Apple Music Embed ---
+    function toEmbedUrl(raw) {
+      try {
+        const u = new URL(raw.trim());
+        if (!u.hostname.includes("music.apple.com")) return null;
+        u.hostname = "embed.music.apple.com";
+        u.searchParams.set("theme", "dark");
+        return u.toString();
+      } catch {
+        return null;
+      }
+    }
+
+    function loadEmbed(url) {
+      const embed = toEmbedUrl(url);
+      if (!embed) {
+        alert("Please paste a valid music.apple.com link.");
+        return;
+      }
+      $("am-iframe").src = embed;
+      $("am-url").value = url;
+      localStorage.setItem("tesla_am_last_url", url);
+    }
+
+    const savedUrl = localStorage.getItem("tesla_am_last_url");
+    if (savedUrl) loadEmbed(savedUrl);
+
+    $("btn-load-embed").addEventListener("click", () => loadEmbed($("am-url").value));
+    $("am-url").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") loadEmbed($("am-url").value);
+    });
+
+    document.querySelectorAll(".chip[data-url]").forEach((chip) => {
+      chip.addEventListener("click", () => loadEmbed(chip.dataset.url));
+    });
+
+    $("btn-open-am").addEventListener("click", () => {
+      window.open("https://music.apple.com", "_blank");
+    });
+
+    // --- MusicKit JS ---
+    let music = null;
+    const savedToken = localStorage.getItem("tesla_mk_token");
+    if (savedToken) $("mk-token").value = savedToken;
+
+    function updateNowPlaying() {
+      if (!music) return;
+      const item = music.nowPlayingItem;
+      if (!item) return;
+      $("np-box").style.display = "flex";
+      $("np-title").textContent = item.title || "Unknown Track";
+      $("np-artist").textContent = item.artistName || "";
+      const art = item.artworkURL ? item.artworkURL.replace("{w}", "128").replace("{h}", "128") : "";
+      $("np-art").src = art;
+    }
+
+    $("btn-mk-init").addEventListener("click", async () => {
+      const token = $("mk-token").value.trim();
+      if (!token) {
+        $("mk-status").textContent = "Paste a MusicKit Developer Token first.";
+        return;
+      }
+      if (!window.MusicKit) {
+        $("mk-status").textContent = "MusicKit JS is still loading — try again in a second.";
+        return;
+      }
+      try {
+        $("mk-status").textContent = "Configuring MusicKit...";
+        music = await MusicKit.configure({
+          developerToken: token,
+          app: { name: "Tesla Model S Dashboard", build: "1.0.0" }
+        });
+        localStorage.setItem("tesla_mk_token", token);
+        $("btn-mk-auth").disabled = false;
+        $("mk-transport").style.display = "flex";
+        $("mk-search-row").style.display = "flex";
+        music.addEventListener("nowPlayingItemDidChange", updateNowPlaying);
+        $("mk-status").textContent = music.isAuthorized
+          ? "Connected & signed in to Apple Music."
+          : "Connected. Tap 'Sign In' for full-track playback.";
+      } catch (err) {
+        $("mk-status").textContent = "MusicKit error: " + (err.message || err);
+      }
+    });
+
+    $("btn-mk-auth").addEventListener("click", async () => {
+      if (!music) return;
+      try {
+        await music.authorize();
+        $("mk-status").textContent = "Signed in to Apple Music!";
+      } catch (err) {
+        $("mk-status").textContent = "Sign-in failed: " + (err.message || err);
+      }
+    });
+
+    $("btn-playpause").addEventListener("click", async () => {
+      if (!music) return;
+      if (music.isPlaying) await music.pause();
+      else await music.play();
+    });
+    $("btn-prev").addEventListener("click", () => music && music.skipToPreviousItem());
+    $("btn-next").addEventListener("click", () => music && music.skipToNextItem());
+
+    async function doSearch() {
+      if (!music) return;
+      const term = $("mk-query").value.trim();
+      if (!term) return;
+      $("mk-status").textContent = `Searching "${term}"...`;
+      try {
+        const res = await music.api.music(`/v1/catalog/${music.storefrontId}/search`, {
+          term,
+          types: "songs",
+          limit: 15
+        });
+        const songs = res?.data?.results?.songs?.data || [];
+        $("mk-status").textContent = `Found ${songs.length} songs.`;
+        $("mk-results").innerHTML = "";
+        songs.forEach((song) => {
+          const el = document.createElement("div");
+          el.className = "track-item";
+          el.innerHTML = `
+            <div class="track-info">
+              <div class="track-name">${song.attributes.name}</div>
+              <div class="track-sub">${song.attributes.artistName} — ${song.attributes.albumName}</div>
+            </div>
+            <button class="btn">Play</button>
+          `;
+          el.addEventListener("click", async () => {
+            await music.setQueue({ song: song.id, startPlaying: true });
+            updateNowPlaying();
+          });
+          $("mk-results").appendChild(el);
+        });
+      } catch (err) {
+        $("mk-status").textContent = "Search failed: " + (err.message || err);
+      }
+    }
+
+    $("btn-mk-search").addEventListener("click", doSearch);
+    $("mk-query").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") doSearch();
+    });
+
+    // --- Audio Diagnostics ---
+    $("ua").textContent = "User-Agent: " + navigator.userAgent;
     let audioCtx = null;
 
     function row(label, value, cls = "") {
@@ -143,7 +506,7 @@
             if (t.spatialRendering) cfg.audio.spatialRendering = true;
             const res = await navigator.mediaCapabilities.decodingInfo(cfg);
             mcSupported = res.supported ? "Yes" : "No";
-          } catch (e) {
+          } catch {
             mcSupported = "No";
           }
         }
@@ -175,7 +538,7 @@
         dest.channelCountMode = "explicit";
         dest.channelInterpretation = "discrete";
         setResult = dest.channelCount;
-      } catch (e) {
+      } catch {
         setResult = `${dest.channelCount} (locked)`;
       }
 
